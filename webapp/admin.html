@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Админ-панель расписания</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        .admin-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .admin-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding: 5px;
+        }
+        
+        .tab-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 30px;
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            color: var(--tg-theme-text-color, #000);
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            background: var(--tg-theme-button-color, #40a7e3);
+            color: white;
+        }
+        
+        .schedule-editor {
+            display: grid;
+            gap: 20px;
+        }
+        
+        .day-section {
+            background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .day-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--tg-theme-button-color, #40a7e3);
+        }
+        
+        .lesson-row {
+            display: grid;
+            grid-template-columns: 50px 1fr 1fr 80px;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: var(--tg-theme-bg-color, #fff);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .lesson-num {
+            font-weight: 700;
+            color: var(--tg-theme-hint-color, #666);
+        }
+        
+        .lesson-input, .teacher-select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 100%;
+        }
+        
+        .save-btn {
+            background: var(--tg-theme-button-color, #40a7e3);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+        }
+        
+        .teacher-list {
+            display: grid;
+            gap: 10px;
+        }
+        
+        .teacher-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+            border-radius: 12px;
+        }
+        
+        .teacher-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .teacher-name {
+            font-weight: 600;
+        }
+        
+        .teacher-subject {
+            font-size: 14px;
+            color: var(--tg-theme-hint-color, #666);
+        }
+        
+        .teacher-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+        
+        .icon-btn:hover {
+            background: rgba(0,0,0,0.05);
+        }
+        
+        .add-teacher-btn {
+            background: var(--tg-theme-button-color, #40a7e3);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+        }
+        
+        @media (max-width: 768px) {
+            .lesson-row {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            
+            .lesson-num {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="admin-header">
+            <h1>Админ-панель</h1>
+            <p>Управление расписанием школы</p>
+        </div>
+        
+        <div class="admin-tabs" id="adminTabs">
+            <button class="tab-btn active" data-tab="schedule">Расписание</button>
+            <button class="tab-btn" data-tab="teachers">Учителя</button>
+            <button class="tab-btn" data-tab="classes">Классы</button>
+        </div>
+        
+        <div id="scheduleTab" class="tab-content active">
+            <div class="schedule-editor">
+                <select id="classSelector" class="lesson-input" style="margin-bottom: 20px;">
+                    <option value="4">4 класс</option>
+                    <option value="5">5 класс</option>
+                    <option value="6">6 класс</option>
+                    <option value="7">7 класс</option>
+                    <option value="8">8 класс</option>
+                    <option value="9">9 класс</option>
+                    <option value="10">10 класс</option>
+                    <option value="11">11 класс</option>
+                </select>
+                
+                <div id="classSelector"></div>
+                <div id="scheduleDays"></div>
+                
+                <button class="save-btn" id="saveScheduleBtn">Сохранить изменения</button>
+            </div>
+        </div>
+        
+        <div id="teachersTab" class="tab-content" style="display: none;">
+            <div class="teacher-list" id="teacherList"></div>
+            <button class="add-teacher-btn" id="addTeacherBtn">Добавить учителя</button>
+        </div>
+        
+        <div id="classesTab" class="tab-content" style="display: none;">
+            <p>Управление классами</p>
+        </div>
+    </div>
+    
+    <script src="admin.js"></script>
+</body>
+</html>
